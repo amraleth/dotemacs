@@ -305,7 +305,7 @@
 (use-package treesit-auto
   :custom
   (treesit-auto-install 'prompt)
-  (treesit-auto-langs '(ocaml typst))
+  (treesit-auto-langs '(ocaml typst java kotlin))
   :config
   (treesit-auto-add-to-auto-mode-alist 'all)
   (global-treesit-auto-mode))
@@ -313,7 +313,7 @@
 ;; evil textobj for treesitter
 (use-package evil-textobj-tree-sitter
   :after evil
-  :config
+  :config 
   (define-key evil-outer-text-objects-map "f"
               (evil-textobj-tree-sitter-get-textobj "function.outer"))
   (define-key evil-inner-text-objects-map "f"
@@ -326,20 +326,33 @@
 (use-package eglot
   :straight (:type built-in)
   :custom
-  (eglot-autoshutdown t)                  
-  (eglot-events-buffer-size 0)            
-  (eglot-send-changes-idle-time 0.5)      
+  (eglot-autoshutdown t)
+  (eglot-events-buffer-size 0)
+  (eglot-send-changes-idle-time 0.5)
   :config
   (fset 'jsonrpc--log-event #'ignore)
 
-  (add-to-list 'eglot-server-programs '(ocaml-mode . ("ocamllsp")))
-  (add-to-list 'eglot-server-programs '(tuareg-mode . ("ocamllsp")))
+  (defun amra/jdtls-contact (_interactive)
+    "Return jdtls launch command with a per-project workspace dir."
+    (let* ((root (or (when-let ((proj (project-current)))
+                       (project-root proj))
+                     default-directory))
+           (workspace (expand-file-name (md5 root) "~/.cache/jdtls/")))
+      (list "jdtls" "-data" workspace)))
+
+  (add-to-list 'eglot-server-programs '(ocaml-mode    . ("ocamllsp")))
+  (add-to-list 'eglot-server-programs '(tuareg-mode   . ("ocamllsp")))
   (add-to-list 'eglot-server-programs '(typst-ts-mode . ("tinymist")))
-  (add-to-list 'eglot-server-programs '(nix-mode . ("nixd")))
+  (add-to-list 'eglot-server-programs '(nix-mode      . ("nixd")))
+  (add-to-list 'eglot-server-programs
+               '((java-mode java-ts-mode) . amra/jdtls-contact))
+  (add-to-list 'eglot-server-programs
+               '(kotlin-ts-mode . ("intellij-server" "--stdio")))
   :hook
-  ((tuareg-mode . eglot-ensure)
-   (typst-ts-mode . eglot-ensure)
-   (nix-mode . eglot-ensure)
+  ((tuareg-mode    . eglot-ensure)
+   (typst-ts-mode  . eglot-ensure)
+   (nix-mode       . eglot-ensure)
+   (java-ts-mode   . eglot-ensure)
    (eglot-managed-mode . amra/eglot-disable-other-flymake-backends)))
 
 (defun amra/eglot-disable-other-flymake-backends ()
@@ -480,4 +493,15 @@
 (use-package cargo
   :hook (rust-mode . cargo-minor-mode))
 
+;; java
+(use-package java-ts-mode
+  :straight (:type built-in)
+  :mode ("\\.java\\'" . java-ts-mode)
+  :hook (java-ts-mode . eglot-ensure))
+
+;; kotlin
+(use-package kotlin-ts-mode
+  :mode (("\\.kt\\'"  . kotlin-ts-mode)
+         ("\\.kts\\'" . kotlin-ts-mode))
+  :hook (kotlin-ts-mode . eglot-ensure))
 ;;; init.el ends here
