@@ -305,7 +305,7 @@
 (use-package treesit-auto
   :custom
   (treesit-auto-install 'prompt)
-  (treesit-auto-langs '(ocaml typst java kotlin))
+  (treesit-auto-langs '(ocaml typst java kotlin clojure))
   :config
   (treesit-auto-add-to-auto-mode-alist 'all)
   (global-treesit-auto-mode))
@@ -346,6 +346,8 @@
   (add-to-list 'eglot-server-programs '(nix-mode      . ("nixd")))
   (add-to-list 'eglot-server-programs
                '((java-mode java-ts-mode) . amra/jdtls-contact))
+  (add-to-list 'eglot-server-programs '(clojure-ts-mode . ("clojure-lsp")))
+  (add-to-list 'eglot-server-programs '(clojure-ts-clojurescript-mode . ("clojure-lsp")))
   (add-to-list 'eglot-server-programs
                '(kotlin-ts-mode . ("intellij-server" "--stdio")))
   :hook
@@ -504,4 +506,71 @@
   :mode (("\\.kt\\'"  . kotlin-ts-mode)
          ("\\.kts\\'" . kotlin-ts-mode))
   :hook (kotlin-ts-mode . eglot-ensure))
+
+;; clojure
+(use-package clojure-ts-mode
+  :mode (("\\.clj\\'"   . clojure-ts-mode)
+         ("\\.cljc\\'"  . clojure-ts-mode)
+         ("\\.cljs\\'"  . clojure-ts-clojurescript-mode)
+         ("\\.edn\\'"   . clojure-ts-mode)
+         ("\\.bb\\'"    . clojure-ts-mode)        ; babashka
+         ("deps\\.edn\\'" . clojure-ts-mode))
+  :hook ((clojure-ts-mode              . eglot-ensure)
+         (clojure-ts-clojurescript-mode . eglot-ensure)))
+
+(use-package cider
+  :after clojure-ts-mode
+  :custom
+  (cider-repl-display-help-banner nil)
+  (cider-repl-pop-to-buffer-on-connect 'display-only)
+  (cider-save-file-on-load t)
+  (cider-prompt-for-symbol nil)
+  (cider-eldoc-display-for-symbol-at-point nil) ; let eglot/eldoc handle hover
+  (cider-use-xref nil)                          ; defer to xref/eglot
+  :general
+  (amra/leader
+    "l"  '(                            :ignore t :wk "lisp/cider")
+    "lj" '(cider-jack-in-clj           :wk "jack-in clj")
+    "lJ" '(cider-jack-in-cljs          :wk "jack-in cljs")
+    "lk" '(cider-jack-in-clj&cljs      :wk "jack-in clj+cljs")
+    "lc" '(cider-connect-clj           :wk "connect clj")
+    "lC" '(cider-connect-cljs          :wk "connect cljs")
+    "lq" '(cider-quit                  :wk "quit repl")
+    "lz" '(cider-switch-to-repl-buffer :wk "switch to repl")
+    "ln" '(cider-repl-set-ns           :wk "set ns")
+    "le" '(cider-eval-last-sexp        :wk "eval last sexp")
+    "lE" '(cider-eval-defun-at-point   :wk "eval defun")
+    "lb" '(cider-eval-buffer           :wk "eval buffer")
+    "lr" '(cider-eval-region           :wk "eval region")
+    "lp" '(cider-pprint-eval-last-sexp :wk "pprint last sexp")
+    "ld" '(cider-doc                   :wk "doc at point")
+    "lt" '(cider-test-run-test         :wk "run test at point")
+    "lT" '(cider-test-run-ns-tests     :wk "run ns tests")
+    "lm" '(cider-macroexpand-1         :wk "macroexpand-1")
+    "lM" '(cider-macroexpand-all       :wk "macroexpand all")
+    "li" '(cider-inspect-last-result   :wk "inspect last result")))
+
+(use-package paredit
+  :hook ((clojure-ts-mode               . paredit-mode)
+         (clojure-ts-clojurescript-mode . paredit-mode)
+         (cider-repl-mode               . paredit-mode)
+         (emacs-lisp-mode               . paredit-mode)
+         (lisp-interaction-mode         . paredit-mode)))
+
+;; haskell
+(use-package haskell-ts-mode
+  :mode (("\\.hs\\'"  . haskell-ts-mode)
+         ("\\.lhs\\'" . haskell-ts-mode))
+  :custom
+  (haskell-ts-font-lock-level 4)
+  (haskell-ts-use-indent t)
+  :config
+  (add-to-list 'treesit-language-source-alist
+               '(haskell "https://github.com/tree-sitter/tree-sitter-haskell" "v0.23.1"))
+  (unless (treesit-language-available-p 'haskell)
+    (treesit-install-language-grammar 'haskell))
+  :hook (haskell-ts-mode . eglot-ensure))
+
+(add-to-list 'auto-mode-alist '("\\.cabal\\'" . conf-mode))
+
 ;;; init.el ends here
