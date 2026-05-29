@@ -63,8 +63,7 @@
 
 ;; misc
 (setq ring-bell-function 'ignore
-      use-short-answers t
-      confirm-kill-emacs 'y-or-n-p)
+      use-short-answers t)
 
 ;; encoding
 (set-charset-priority 'unicode)
@@ -340,6 +339,8 @@
            (workspace (expand-file-name (md5 root) "~/.cache/jdtls/")))
       (list "jdtls" "-data" workspace)))
 
+  (add-to-list 'eglot-server-programs '(go-mode . ("gopls")))
+  (add-to-list 'eglot-server-programs '(python-mode . ("~/.venvs/lsp/bin/pylsp")))
   (add-to-list 'eglot-server-programs '(ocaml-mode    . ("ocamllsp")))
   (add-to-list 'eglot-server-programs '(tuareg-mode   . ("ocamllsp")))
   (add-to-list 'eglot-server-programs '(typst-ts-mode . ("tinymist")))
@@ -397,6 +398,7 @@
   "ck" '(eldoc-doc-buffer :wk "show docs")
   "cc" '(compile :wk "compile")
   "cR" '(recompile :wk "recompile")  
+  "cs" '(shell-command :wk "shell command")
   )
 
 ;; ocaml
@@ -474,7 +476,7 @@
 (use-package python
   :straight (:type built-in)
   :custom
-  (pyton-ident-offset 4)
+  (python-indent-offset 4)
   :hook (python-mode . eglot-ensure))
 
 (use-package pyvenv
@@ -572,5 +574,20 @@
   :hook (haskell-ts-mode . eglot-ensure))
 
 (add-to-list 'auto-mode-alist '("\\.cabal\\'" . conf-mode))
+
+;; go mode
+(use-package go-mode
+  :mode (("\\.go\\'" . go-mode))
+  :custom
+  (gofmt-command "gofmt")
+  :config
+  (defun amra/go-eglot-setup ()
+    "Format and organize imports on save via gopls."
+    (add-hook 'before-save-hook
+              (lambda () (call-interactively 'eglot-code-action-organize-imports))
+              -10 t)
+    (add-hook 'before-save-hook #'eglot-format-buffer 0 t))
+  :hook ((go-mode . eglot-ensure)
+         (go-mode . amra/go-eglot-setup)))
 
 ;;; init.el ends here
