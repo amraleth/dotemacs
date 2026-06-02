@@ -340,7 +340,9 @@
       (list "jdtls" "-data" workspace)))
 
   (add-to-list 'eglot-server-programs '(go-mode . ("gopls")))
-  (add-to-list 'eglot-server-programs '(python-mode . ("~/.venvs/lsp/bin/pylsp")))
+  (add-to-list 'eglot-server-programs
+               '((python-mode python-ts-mode)
+                 . ("~/.venvs/lsp/bin/basedpyright-langserver" "--stdio")))
   (add-to-list 'eglot-server-programs '(ocaml-mode    . ("ocamllsp")))
   (add-to-list 'eglot-server-programs '(tuareg-mode   . ("ocamllsp")))
   (add-to-list 'eglot-server-programs '(typst-ts-mode . ("tinymist")))
@@ -589,5 +591,16 @@
     (add-hook 'before-save-hook #'eglot-format-buffer 0 t))
   :hook ((go-mode . eglot-ensure)
          (go-mode . amra/go-eglot-setup)))
+
+;; (add-to-list 'load-path (expand-file-name "~/.config/emacs/lisp/"))
+;; (require 'helios-mode)
+
+;; wakatime
+(use-package wakatime-mode
+  :straight t
+  :custom
+  (wakatime-cli-path "/home/amraleth/.wakatime/wakatime-cli")
+  :config
+  (global-wakatime-mode))
 
 ;;; init.el ends here
